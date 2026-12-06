@@ -1,0 +1,26 @@
+name: Keepalive
+
+# O GitHub desativa workflows agendados em repos públicos após 60 dias sem atividade.
+# Este workflow reativa todos os workflows do repo (o que reinicia a contagem),
+# sem precisar de commits falsos.
+on:
+  schedule:
+    - cron: "17 4 1,20 * *"   # dias 1 e 20 de cada mês
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reativar todos os workflows do repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for id in $(gh api "repos/$REPO/actions/workflows" --jq '.workflows[] | select(.path | startswith(".github/")) | .id'); do
+            echo "A reativar workflow $id"
+            gh api -X PUT "repos/$REPO/actions/workflows/$id/enable"
+          done
